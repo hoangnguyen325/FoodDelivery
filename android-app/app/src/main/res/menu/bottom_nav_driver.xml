@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_driver_available"
+        android:icon="@android:drawable/ic_menu_compass"
+        android:title="Đơn mới" />
+    <item
+        android:id="@+id/nav_driver_active"
+        android:icon="@android:drawable/ic_menu_directions"
+        android:title="Đang giao" />
+    <item
+        android:id="@+id/nav_driver_history"
+        android:icon="@android:drawable/ic_menu_recent_history"
+        android:title="Lịch sử" />
+    <item
+        android:id="@+id/nav_driver_revenue"
+        android:icon="@drawable/ic_revenue"
+        android:title="Doanh thu" />
+    <item
+        android:id="@+id/nav_driver_profile"
+        android:icon="@android:drawable/ic_menu_myplaces"
+        android:title="Tài khoản" />
+</menu>

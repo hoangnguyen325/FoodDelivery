@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: food-delivery-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: food_delivery_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - food_delivery_pg_data:/var/lib/postgresql/data
+      - ./db/food_delivery_db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+
+volumes:
+  food_delivery_pg_data:

@@ -1,0 +1,26 @@
+# Backend (Maven / Java)
+backend/target/
+backend/uploads/
+*.jar
+*.war
+
+# Android / Gradle
+.gradle/
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+*.apk
+*.aab
+
+# IDE
+.idea/
+android-app/.idea/
+*.iml
+.vscode/
+
+# Environment & Logs
+.env
+*.log
+.DS_Store
+Thumbs.db

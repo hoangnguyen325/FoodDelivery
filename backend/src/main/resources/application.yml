@@ -1,0 +1,26 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: food-delivery-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/food_delivery_db}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:FoodDeliverySuperSecretKeyForCapstoneProject2026MustBeAtLeast256BitsLong!}
+    expiration-ms: ${JWT_EXPIRATION_MS:2592000000}
+  upload:
+    dir: uploads
