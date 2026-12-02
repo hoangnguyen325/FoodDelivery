@@ -7,11 +7,14 @@ Hệ thống giao đồ ăn hoàn chỉnh gồm **Backend Spring Boot** và **An
 ## 1. Cấu trúc thư mục
 
 ```text
-D:/FoodDelivery/
+FoodDelivery/
 ├── README.md
 ├── context.md
-├── backend/        # Spring Boot 3.3.5 (Java 17, Maven, PostgreSQL, WebSocket, JWT)
-└── android-app/    # Android Native (Java 17, XML Layout, AGP 8.5.2, Gradle 8.7, osmdroid)
+├── docker-compose.yml # PostgreSQL 16 Docker (tự nạp db/food_delivery_db.sql)
+├── db/
+│   └── food_delivery_db.sql
+├── backend/           # Spring Boot 3.3.5 (Java 17, Maven, PostgreSQL, WebSocket, JWT)
+└── android-app/       # Android Native (Java 17, XML Layout, AGP 8.5.2, Gradle 8.7, osmdroid)
 ```
 
 ---
@@ -19,20 +22,25 @@ D:/FoodDelivery/
 ## 2. Yêu cầu môi trường (Chi phí 0đ, chạy local)
 
 - **JDK 17**
-- **PostgreSQL** (khuyến nghị 14+)
-- **IntelliJ IDEA** (hoặc Maven CLI) để chạy/test `backend/`
-- **Android Studio** (khuyến nghị Jellyfish / Ladybug trở lên) để mở và chạy `android-app/`
-- **3 Android Emulator** (hoặc kết hợp Emulator + điện thoại thật cùng Wi-Fi) để demo cả 3 vai trò đồng thời.
+- **Docker Desktop** *(khuyến nghị)* hoặc **PostgreSQL** (14+) cài trực tiếp
+- **Maven CLI** (`mvn`) hoặc **IntelliJ IDEA** / **VS Code** (Extension Pack for Java + Spring Boot) để chạy `backend/`
+- **Android Studio** (khuyến nghị Jellyfish / Ladybug trở lên, Android SDK **API 34**) để mở và chạy `android-app/`
+- **Android Emulator (API 34 có Google APIs / Play Store)** — có thể chạy 3 Emulator hoặc kết hợp điện thoại thật cùng Wi-Fi để demo cả 3 vai trò đồng thời.
 
 ---
 
 ## 3. Cài đặt & Chạy Backend (`backend/`)
 
-### Bước 1: Tạo Database PostgreSQL
-Mở `psql` hoặc pgAdmin và chạy:
-```sql
-CREATE DATABASE food_delivery_db;
-```
+### Bước 1: Khởi chạy Database PostgreSQL
+- **Cách 1 (Docker Compose — khuyên dùng):** Mở **Docker Desktop**, tại thư mục gốc dự án chạy:
+  ```bash
+  docker compose up -d
+  ```
+  Docker sẽ tự tạo container PostgreSQL 16 (`food-delivery-pg`), tạo database `food_delivery_db` và nạp sẵn dữ liệu từ `db/food_delivery_db.sql`.
+- **Cách 2 (PostgreSQL cài trực tiếp):** Mở `psql` hoặc pgAdmin và chạy:
+  ```sql
+  CREATE DATABASE food_delivery_db;
+  ```
 
 Cấu hình mặc định trong `backend/src/main/resources/application.yml`:
 - URL: `jdbc:postgresql://localhost:5432/food_delivery_db`
@@ -40,12 +48,12 @@ Cấu hình mặc định trong `backend/src/main/resources/application.yml`:
 - Cổng server: `8080`.
 
 ### Bước 2: Chạy Backend
-- **Cách 1 (IntelliJ IDEA):** Mở thư mục `D:/FoodDelivery/backend` → chờ Maven nạp dependencies → chạy class `com.fooddelivery.FoodDeliveryApplication`.
-- **Cách 2 (Maven CLI):**
+- **Cách 1 (Maven CLI / VS Code Terminal):**
   ```bash
   cd backend
   mvn spring-boot:run
   ```
+- **Cách 2 (IntelliJ IDEA):** Mở thư mục `backend/` → chờ Maven nạp dependencies → chạy class `com.fooddelivery.FoodDeliveryApplication`.
 
 ### Bước 3: Dữ liệu mẫu tự động (`DataSeeder`)
 Khi khởi động lần đầu (profile mặc định, không phải `test`), `DataSeeder` tự động tạo sẵn các tài khoản và dữ liệu demo (mật khẩu chung: `123456`):
@@ -88,7 +96,7 @@ Mở `android-app/app/src/main/java/com/fooddelivery/app/utils/Constants.java`:
 - **Chạy trên điện thoại thật cùng Wi-Fi:** Đổi `10.0.2.2` thành IP LAN của máy tính chạy Backend (VD `192.168.1.15`) và mở port `8080` trên Windows Firewall.
 
 ### Bước 3: Run App
-Chọn thiết bị/Emulator và bấm **Run (`Shift + F10`)**.
+Chọn thiết bị / Emulator (**khuyến nghị Android 14 — API 34 có Google APIs / Play Store**) và bấm **Run (`Shift + F10`)**.
 
 ---
 
@@ -111,7 +119,7 @@ Chuẩn bị 3 Emulator đang chạy song song cùng cài app **FoodDelivery**:
    - Tại tab **Đơn mới**, thấy đơn vừa sẵn sàng → bấm **Nhận đơn giao**.
    - Cấp quyền **Vị trí (Location)** và **Thông báo (Notifications)** khi hệ thống hỏi.
    - Bấm **Xác nhận đã lấy hàng** (`PICKED_UP`) → **Bắt đầu giao hàng** (`DELIVERING`). Foreground Service `LocationTrackingService` sẽ tự chạy và gửi GPS qua WebSocket mỗi 3 giây.
-   - Trên Emulator 3, mở **Extended Controls (`...`) → Location → Routes**, chọn tuyến đường quanh Quận 10 / Quận 5 TP.HCM và bấm **Play Route** để giả lập tài xế di chuyển.
+   - Trên Emulator 3, mở **Extended Controls (`...`) → Location → Routes**, chọn tuyến đường quanh khu vực Hà Nội (Cầu Giấy / Ba Đình / Hoàn Kiếm) và bấm **Play Route** để giả lập tài xế di chuyển.
 
 4. **Quan sát Realtime trên Emulator 1 (`CUSTOMER`):**
    - Trạng thái đơn tự cập nhật realtime (`Đang chuẩn bị` → `Chờ tài xế` → `Đã lấy hàng` → `Đang giao`).
