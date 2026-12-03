@@ -36,6 +36,7 @@
         <activity android:name=".ui.restaurant.RestaurantMainActivity" android:exported="false" />
         <activity android:name=".ui.driver.DriverMainActivity" android:exported="false" />
         <activity android:name=".ui.driver.DriverOrderDetailActivity" android:exported="false" />
+        <activity android:name=".ui.common.NotificationsActivity" android:exported="false" />
 
         <service
             android:name=".service.LocationTrackingService"

@@ -6,6 +6,7 @@ public class OrderEventDto {
     private String status;
     private Long restaurantId;
     private Long driverId;
+    private String title;
     private String message;
 
     public String getType() {
@@ -26,6 +27,10 @@ public class OrderEventDto {
 
     public Long getDriverId() {
         return driverId;
+    }
+
+    public String getTitle() {
+        return title;
     }
 
     public String getMessage() {

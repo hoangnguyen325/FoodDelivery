@@ -8,6 +8,7 @@ import android.util.Log;
 import com.fooddelivery.app.data.local.TokenManager;
 import com.fooddelivery.app.data.model.LocationDto;
 import com.fooddelivery.app.data.model.OrderEventDto;
+import com.fooddelivery.app.utils.AppNotificationHelper;
 import com.fooddelivery.app.utils.Constants;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -204,8 +205,12 @@ public final class WebSocketManager {
                 });
             } else if ("NEW_ORDER".equals(type)
                     || "ORDER_STATUS_CHANGED".equals(type)
-                    || "ORDER_AVAILABLE".equals(type)) {
+                    || "ORDER_AVAILABLE".equals(type)
+                    || "NEW_REVIEW".equals(type)) {
                 OrderEventDto event = gson.fromJson(json, OrderEventDto.class);
+                if (appContext != null) {
+                    AppNotificationHelper.showOrderEventNotification(appContext, event);
+                }
                 mainHandler.post(() -> {
                     for (RealtimeListener listener : listeners) {
                         listener.onOrderEvent(event);

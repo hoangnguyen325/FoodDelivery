@@ -8,6 +8,8 @@ public class RestaurantDto {
     private double longitude;
     private boolean open;
     private String imageUrl;
+    private String bannerImageUrl;
+    private String bannerText;
 
     public long getId() {
         return id;
@@ -35,5 +37,13 @@ public class RestaurantDto {
 
     public String getImageUrl() {
         return imageUrl;
+    }
+
+    public String getBannerImageUrl() {
+        return bannerImageUrl;
+    }
+
+    public String getBannerText() {
+        return bannerText;
     }
 }

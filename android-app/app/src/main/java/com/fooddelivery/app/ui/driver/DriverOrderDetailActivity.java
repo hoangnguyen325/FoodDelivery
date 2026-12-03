@@ -29,6 +29,7 @@ import com.fooddelivery.app.utils.OrderStatusUtils;
 import com.fooddelivery.app.utils.OsmMapHelper;
 import com.fooddelivery.app.utils.OsrmRouteHelper;
 import com.fooddelivery.app.utils.RoleNavigationHelper;
+import com.google.android.material.appbar.MaterialToolbar;
 
 import org.osmdroid.views.MapView;
 
@@ -50,6 +51,7 @@ public class DriverOrderDetailActivity extends AppCompatActivity
     private Button btnStepAction, btnToggleGps, btnPickDriverLocation, btnShowRouteSteps, btnStartNavigation;
     private MapView mapView;
     private OsmMapHelper mapHelper;
+    private MaterialToolbar toolbar;
     private Double lastDisplayedDriverLat;
     private Double lastDisplayedDriverLng;
     private Double lastRoutedOriginLat;
@@ -74,7 +76,9 @@ public class DriverOrderDetailActivity extends AppCompatActivity
         OsmMapHelper.initOsmConfig(this);
         setContentView(R.layout.activity_driver_order_detail);
 
-        RoleNavigationHelper.setupBackToolbar(this, findViewById(R.id.toolbar), "Chi tiết giao hàng");
+        toolbar = findViewById(R.id.toolbar);
+        RoleNavigationHelper.setupBackToolbar(this, toolbar, "Chi tiết giao hàng");
+        RoleNavigationHelper.attachRoleNotificationToolbarAction(this, toolbar);
         RoleNavigationHelper.attachDriverBottomNav(this, findViewById(R.id.bottomNavDriver), R.id.nav_driver_active);
 
         orderId = getIntent().getLongExtra("orderId", -1L);
@@ -139,6 +143,7 @@ public class DriverOrderDetailActivity extends AppCompatActivity
             mapView.onResume();
         }
         loadOrderDetail();
+        RoleNavigationHelper.refreshNotificationBadge(this, toolbar);
         updateGpsUiState(LocationTrackingService.isTrackingOrder(orderId));
     }
 

@@ -7,11 +7,13 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
 import com.fooddelivery.app.R;
+import com.fooddelivery.app.data.model.OrderEventDto;
+import com.fooddelivery.app.data.realtime.WebSocketManager;
 import com.fooddelivery.app.utils.RoleNavigationHelper;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
-public class CustomerMainActivity extends AppCompatActivity {
+public class CustomerMainActivity extends AppCompatActivity implements WebSocketManager.RealtimeListener {
 
     private BottomNavigationView bottomNav;
     private MaterialToolbar toolbar;
@@ -23,6 +25,7 @@ public class CustomerMainActivity extends AppCompatActivity {
 
         toolbar = findViewById(R.id.toolbarCustomerMain);
         RoleNavigationHelper.attachCustomerCartToolbarAction(this, toolbar);
+        RoleNavigationHelper.requestNotificationPermissionIfNeeded(this);
 
         bottomNav = findViewById(R.id.bottomNav);
         bottomNav.setOnItemSelectedListener(item -> {
@@ -58,9 +61,27 @@ public class CustomerMainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        WebSocketManager.getInstance().addListener(this, this);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         RoleNavigationHelper.refreshCustomerCartBadge(toolbar);
+        RoleNavigationHelper.refreshNotificationBadge(this, toolbar);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        WebSocketManager.getInstance().removeListener(this);
+    }
+
+    @Override
+    public void onOrderEvent(OrderEventDto event) {
+        RoleNavigationHelper.refreshNotificationBadge(this, toolbar);
     }
 
     @Override

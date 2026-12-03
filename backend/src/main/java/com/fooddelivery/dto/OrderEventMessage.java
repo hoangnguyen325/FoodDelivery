@@ -9,6 +9,7 @@ public class OrderEventMessage {
     private OrderStatus status;
     private Long restaurantId;
     private Long driverId;
+    private String title;
     private String message;
 
     public OrderEventMessage() {
@@ -21,11 +22,23 @@ public class OrderEventMessage {
             Long restaurantId,
             Long driverId,
             String message) {
+        this(type, orderId, status, restaurantId, driverId, null, message);
+    }
+
+    public OrderEventMessage(
+            String type,
+            Long orderId,
+            OrderStatus status,
+            Long restaurantId,
+            Long driverId,
+            String title,
+            String message) {
         this.type = type;
         this.orderId = orderId;
         this.status = status;
         this.restaurantId = restaurantId;
         this.driverId = driverId;
+        this.title = title;
         this.message = message;
     }
 
@@ -67,6 +80,14 @@ public class OrderEventMessage {
 
     public void setDriverId(Long driverId) {
         this.driverId = driverId;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
     }
 
     public String getMessage() {

@@ -24,6 +24,7 @@ import com.fooddelivery.app.data.local.TokenManager;
 import com.fooddelivery.app.data.model.CreateOrderRequest;
 import com.fooddelivery.app.data.model.OrderDto;
 import com.fooddelivery.app.data.model.UserProfileDto;
+import com.fooddelivery.app.data.realtime.WebSocketManager;
 import com.fooddelivery.app.utils.ApiErrorUtils;
 import com.fooddelivery.app.utils.CurrencyUtils;
 import com.fooddelivery.app.utils.LocationPickerHelper;
@@ -69,6 +70,7 @@ public class CartActivity extends AppCompatActivity {
 
         RoleNavigationHelper.setupBackToolbar(this, findViewById(R.id.toolbar), "Giỏ hàng");
         RoleNavigationHelper.attachCustomerBottomNav(this, findViewById(R.id.bottomNav), R.id.nav_home);
+        WebSocketManager.getInstance().ensureConnected(this);
 
         layoutEmptyCart = findViewById(R.id.layoutEmptyCart);
         layoutCartContent = findViewById(R.id.layoutCartContent);

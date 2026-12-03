@@ -7,9 +7,11 @@ import com.fooddelivery.service.OrderService;
 import com.fooddelivery.service.RestaurantService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -35,6 +37,13 @@ public class RestaurantOwnerController {
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody UpdateRestaurantRequest request) {
         return ResponseEntity.ok(restaurantService.updateMyRestaurant(userDetails.getId(), request));
+    }
+
+    @PostMapping(value = "/banner-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<RestaurantResponse> uploadBannerImage(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestPart("file") MultipartFile file) {
+        return ResponseEntity.ok(restaurantService.uploadBannerImage(userDetails.getId(), file));
     }
 
     @GetMapping("/menu")

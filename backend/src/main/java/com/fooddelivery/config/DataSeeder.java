@@ -68,6 +68,7 @@ public class DataSeeder implements CommandLineRunner {
                 owner1,
                 "Cơm Tấm Sài Gòn 68",
                 "268 Cầu Giấy, Q. Cầu Giấy, Hà Nội",
+                "Cơm tấm sườn nướng than hoa chuẩn vị • Mở cửa 07:00 - 22:00 hằng ngày • Miễn phí trà đá cho đơn từ 2 phần!",
                 21.0338,
                 105.7945,
                 10.7721,
@@ -85,6 +86,7 @@ public class DataSeeder implements CommandLineRunner {
                 owner2,
                 "Phở Bò Hà Nội Xưa",
                 "135 Hàng Bông, Q. Hoàn Kiếm, Hà Nội",
+                "Nước dùng ninh xương bò 12 giờ gia truyền • Phục vụ nóng hổi, giao nhanh trong 20 phút khu vực Hoàn Kiếm.",
                 21.0294,
                 105.8473,
                 10.7626,
@@ -154,25 +156,32 @@ public class DataSeeder implements CommandLineRunner {
             User owner,
             String name,
             String address,
+            String bannerText,
             double lat,
             double lng,
             double legacyLat,
             double legacyLng,
             List<MenuItemSeed> menuSeeds) {
         return restaurantRepository.findByOwnerId(owner.getId()).map(existing -> {
+            boolean changed = false;
             if (Math.abs(existing.getLatitude() - legacyLat) < 0.0001
                     && Math.abs(existing.getLongitude() - legacyLng) < 0.0001) {
                 existing.setAddress(address);
                 existing.setLatitude(lat);
                 existing.setLongitude(lng);
-                return restaurantRepository.save(existing);
+                changed = true;
             }
-            return existing;
+            if ((existing.getBannerText() == null || existing.getBannerText().isBlank()) && bannerText != null) {
+                existing.setBannerText(bannerText);
+                changed = true;
+            }
+            return changed ? restaurantRepository.save(existing) : existing;
         }).orElseGet(() -> {
             Restaurant r = new Restaurant();
             r.setOwner(owner);
             r.setName(name);
             r.setAddress(address);
+            r.setBannerText(bannerText);
             r.setLatitude(lat);
             r.setLongitude(lng);
             r.setOpen(true);

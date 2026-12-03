@@ -32,6 +32,12 @@ public class Restaurant {
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
+    @Column(name = "banner_image_url", length = 500)
+    private String bannerImageUrl;
+
+    @Column(name = "banner_text", length = 1000)
+    private String bannerText;
+
     public Long getId() {
         return id;
     }
@@ -94,5 +100,21 @@ public class Restaurant {
 
     public void setImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
+    }
+
+    public String getBannerImageUrl() {
+        return bannerImageUrl;
+    }
+
+    public void setBannerImageUrl(String bannerImageUrl) {
+        this.bannerImageUrl = bannerImageUrl;
+    }
+
+    public String getBannerText() {
+        return bannerText;
+    }
+
+    public void setBannerText(String bannerText) {
+        this.bannerText = bannerText;
     }
 }

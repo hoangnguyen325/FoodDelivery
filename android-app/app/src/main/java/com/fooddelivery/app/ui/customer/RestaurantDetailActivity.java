@@ -10,6 +10,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -17,8 +18,10 @@ import com.fooddelivery.app.R;
 import com.fooddelivery.app.data.api.ApiClient;
 import com.fooddelivery.app.data.local.CartManager;
 import com.fooddelivery.app.data.model.MenuItemDto;
+import com.fooddelivery.app.data.model.RestaurantDto;
 import com.fooddelivery.app.data.model.ReviewDto;
 import com.fooddelivery.app.utils.DemoImageUtils;
+import com.fooddelivery.app.utils.ImageLoaderHelper;
 import com.fooddelivery.app.utils.RoleNavigationHelper;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.chip.Chip;
@@ -41,6 +44,9 @@ public class RestaurantDetailActivity extends AppCompatActivity {
 
     private RecyclerView rvMenu;
     private LinearLayout layoutReviewsSection;
+    private CardView cardDetailBanner;
+    private ImageView imgCover, imgDetailBanner;
+    private TextView tvName, tvAddress, tvDetailBannerText;
     private Chip chipTabReviews;
     private TextView tvDetailRatingSummary, tvReviewAvgScore, tvReviewTotalCount, tvEmptyReviews;
     private RatingBar rbRestaurantAvg;
@@ -63,9 +69,12 @@ public class RestaurantDetailActivity extends AppCompatActivity {
         RoleNavigationHelper.attachCustomerCartToolbarAction(this, toolbar);
         RoleNavigationHelper.attachCustomerBottomNav(this, findViewById(R.id.bottomNav), R.id.nav_home);
 
-        ImageView imgCover = findViewById(R.id.imgDetailCover);
-        TextView tvName = findViewById(R.id.tvDetailName);
-        TextView tvAddress = findViewById(R.id.tvDetailAddress);
+        imgCover = findViewById(R.id.imgDetailCover);
+        tvName = findViewById(R.id.tvDetailName);
+        tvAddress = findViewById(R.id.tvDetailAddress);
+        cardDetailBanner = findViewById(R.id.cardDetailBanner);
+        imgDetailBanner = findViewById(R.id.imgDetailBanner);
+        tvDetailBannerText = findViewById(R.id.tvDetailBannerText);
         tvDetailRatingSummary = findViewById(R.id.tvDetailRatingSummary);
         LinearLayout layoutRatingBadge = findViewById(R.id.layoutDetailRatingBadge);
 
@@ -114,6 +123,7 @@ public class RestaurantDetailActivity extends AppCompatActivity {
 
         layoutRatingBadge.setOnClickListener(v -> chipGroupTabs.check(R.id.chipTabReviews));
 
+        loadRestaurantInfo();
         loadMenu();
         loadReviews();
     }
@@ -122,7 +132,58 @@ public class RestaurantDetailActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         RoleNavigationHelper.refreshCustomerCartBadge(toolbar);
+        RoleNavigationHelper.refreshNotificationBadge(this, toolbar);
+        loadRestaurantInfo();
         loadReviews();
+    }
+
+    private void loadRestaurantInfo() {
+        ApiClient.getService(this).getRestaurant(restaurantId).enqueue(new Callback<RestaurantDto>() {
+            @Override
+            public void onResponse(Call<RestaurantDto> call, Response<RestaurantDto> response) {
+                if (!response.isSuccessful() || response.body() == null) {
+                    return;
+                }
+                RestaurantDto r = response.body();
+                if (r.getName() != null) {
+                    restaurantName = r.getName();
+                    tvName.setText(restaurantName);
+                    toolbar.setTitle(restaurantName);
+                    imgCover.setImageResource(DemoImageUtils.getRestaurantImage(restaurantName));
+                }
+                if (r.getAddress() != null) {
+                    tvAddress.setText(r.getAddress());
+                }
+
+                String bannerUrl = r.getBannerImageUrl();
+                String bannerText = r.getBannerText();
+                boolean hasImage = bannerUrl != null && !bannerUrl.trim().isEmpty();
+                boolean hasText = bannerText != null && !bannerText.trim().isEmpty();
+
+                if (!hasImage && !hasText) {
+                    cardDetailBanner.setVisibility(View.GONE);
+                    return;
+                }
+
+                cardDetailBanner.setVisibility(View.VISIBLE);
+                if (hasImage) {
+                    imgDetailBanner.setVisibility(View.VISIBLE);
+                    ImageLoaderHelper.loadInto(imgDetailBanner, bannerUrl, DemoImageUtils.getRestaurantImage(restaurantName));
+                } else {
+                    imgDetailBanner.setVisibility(View.GONE);
+                }
+                if (hasText) {
+                    tvDetailBannerText.setVisibility(View.VISIBLE);
+                    tvDetailBannerText.setText(bannerText.trim());
+                } else {
+                    tvDetailBannerText.setVisibility(View.GONE);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<RestaurantDto> call, Throwable t) {
+            }
+        });
     }
 
     private void loadMenu() {

@@ -2,6 +2,7 @@ package com.fooddelivery.app.ui.restaurant;
 
 import android.Manifest;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -31,12 +32,18 @@ import com.fooddelivery.app.data.realtime.WebSocketManager;
 import com.fooddelivery.app.ui.auth.LoginActivity;
 import com.fooddelivery.app.utils.ApiErrorUtils;
 import com.fooddelivery.app.utils.DemoImageUtils;
+import com.fooddelivery.app.utils.ImageLoaderHelper;
 import com.fooddelivery.app.utils.LocationPickerHelper;
 import com.fooddelivery.app.utils.OsmMapHelper;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.util.Locale;
 
+import okhttp3.MediaType;
+import okhttp3.MultipartBody;
+import okhttp3.RequestBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -46,14 +53,25 @@ public class RestaurantSettingsFragment extends Fragment {
     private TokenManager tokenManager;
     private TextView tvOwnerName, tvOwnerNameText, tvOwnerEmail, tvOwnerPhoneText;
     private TextView tvStoreNameText, tvStoreAddressText, tvStoreCoordsText;
-    private ImageView imgCover;
+    private ImageView imgCover, imgBannerPreview;
+    private EditText etBannerText;
+    private Button btnPickBannerImage, btnSaveBanner;
     private SwitchMaterial switchOpen;
 
     private String currentStoreName = "";
     private String currentStoreAddress = "";
+    private String currentBannerImageUrl = null;
+    private String currentBannerText = "";
     private double currentStoreLat = OsmMapHelper.HANOI_CENTER_LAT;
     private double currentStoreLng = OsmMapHelper.HANOI_CENTER_LNG;
     private boolean storeLoaded = false;
+
+    private final ActivityResultLauncher<String> pickBannerImageLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null && isAdded()) {
+                    uploadSelectedBannerImage(uri);
+                }
+            });
 
     private Runnable pendingPermissionAction;
 
@@ -92,6 +110,10 @@ public class RestaurantSettingsFragment extends Fragment {
         Button btnEditOwner = view.findViewById(R.id.btnEditOwnerProfile);
 
         imgCover = view.findViewById(R.id.imgRestSettingsCover);
+        imgBannerPreview = view.findViewById(R.id.imgRestBannerPreview);
+        etBannerText = view.findViewById(R.id.etRestBannerText);
+        btnPickBannerImage = view.findViewById(R.id.btnPickBannerImage);
+        btnSaveBanner = view.findViewById(R.id.btnSaveRestaurantBanner);
         switchOpen = view.findViewById(R.id.switchRestaurantOpen);
         tvStoreNameText = view.findViewById(R.id.tvRestStoreNameText);
         tvStoreAddressText = view.findViewById(R.id.tvRestStoreAddressText);
@@ -103,6 +125,15 @@ public class RestaurantSettingsFragment extends Fragment {
 
         btnEditOwner.setOnClickListener(v -> showEditOwnerDialog());
         btnEditRestaurant.setOnClickListener(v -> showEditRestaurantDialog());
+        btnPickBannerImage.setOnClickListener(v -> pickBannerImageLauncher.launch("image/*"));
+        btnSaveBanner.setOnClickListener(v -> {
+            if (!storeLoaded || currentStoreName.isEmpty()) {
+                Toast.makeText(requireContext(), "Vui lòng chờ tải xong thông tin quán", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            currentBannerText = etBannerText.getText().toString().trim();
+            saveRestaurantProfile(currentStoreName, currentStoreAddress, currentStoreLat, currentStoreLng, switchOpen.isChecked(), true);
+        });
 
         switchOpen.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (!buttonView.isPressed() || !storeLoaded || currentStoreName.isEmpty()) {
@@ -136,10 +167,74 @@ public class RestaurantSettingsFragment extends Fragment {
     }
 
     private void bindStoreDisplayTexts() {
-        imgCover.setImageResource(DemoImageUtils.getRestaurantImage(currentStoreName));
+        int fallbackRes = DemoImageUtils.getRestaurantImage(currentStoreName);
+        imgCover.setImageResource(fallbackRes);
+        ImageLoaderHelper.loadInto(imgBannerPreview, currentBannerImageUrl, fallbackRes);
+        if (etBannerText != null && !etBannerText.hasFocus()) {
+            etBannerText.setText(currentBannerText);
+        }
         tvStoreNameText.setText(currentStoreName.isEmpty() ? "Chưa cập nhật" : currentStoreName);
         tvStoreAddressText.setText(currentStoreAddress.isEmpty() ? "Chưa cập nhật" : currentStoreAddress);
         tvStoreCoordsText.setText(LocationPickerHelper.formatCoords(currentStoreLat, currentStoreLng));
+    }
+
+    private void uploadSelectedBannerImage(Uri uri) {
+        byte[] imageBytes;
+        String mimeType = requireContext().getContentResolver().getType(uri);
+        if (mimeType == null || !mimeType.startsWith("image/")) {
+            mimeType = "image/jpeg";
+        }
+        try (InputStream is = requireContext().getContentResolver().openInputStream(uri);
+             ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
+            if (is == null) {
+                Toast.makeText(requireContext(), "Không đọc được file ảnh", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            byte[] chunk = new byte[8192];
+            int len;
+            while ((len = is.read(chunk)) != -1) {
+                buffer.write(chunk, 0, len);
+            }
+            imageBytes = buffer.toByteArray();
+        } catch (Exception e) {
+            Toast.makeText(requireContext(), "Lỗi đọc ảnh: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String ext = mimeType.contains("png") ? "png" : (mimeType.contains("webp") ? "webp" : "jpg");
+        RequestBody body = RequestBody.create(imageBytes, MediaType.parse(mimeType));
+        MultipartBody.Part part = MultipartBody.Part.createFormData("file", "banner." + ext, body);
+
+        btnPickBannerImage.setEnabled(false);
+        btnPickBannerImage.setText("Đang tải ảnh lên...");
+        ApiClient.getService(requireContext()).uploadRestaurantBannerImage(part).enqueue(new Callback<RestaurantDto>() {
+            @Override
+            public void onResponse(Call<RestaurantDto> call, Response<RestaurantDto> response) {
+                if (!isAdded()) return;
+                btnPickBannerImage.setEnabled(true);
+                btnPickBannerImage.setText("Chọn & tải ảnh banner lên");
+                if (ApiErrorUtils.handleSessionExpiredIfNeeded(requireContext(), response)) {
+                    return;
+                }
+                if (response.isSuccessful() && response.body() != null) {
+                    currentBannerImageUrl = response.body().getBannerImageUrl();
+                    bindStoreDisplayTexts();
+                    Toast.makeText(requireContext(), "Đã cập nhật ảnh banner cửa hàng!", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(requireContext(),
+                            ApiErrorUtils.extractMessage(response, "Tải ảnh banner thất bại"),
+                            Toast.LENGTH_LONG).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<RestaurantDto> call, Throwable t) {
+                if (!isAdded()) return;
+                btnPickBannerImage.setEnabled(true);
+                btnPickBannerImage.setText("Chọn & tải ảnh banner lên");
+                Toast.makeText(requireContext(), "Lỗi kết nối khi tải ảnh", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void showEditOwnerDialog() {
@@ -363,6 +458,8 @@ public class RestaurantSettingsFragment extends Fragment {
                     RestaurantDto r = response.body();
                     currentStoreName = r.getName() != null ? r.getName() : "";
                     currentStoreAddress = r.getAddress() != null ? r.getAddress() : "";
+                    currentBannerImageUrl = r.getBannerImageUrl();
+                    currentBannerText = r.getBannerText() != null ? r.getBannerText() : "";
                     currentStoreLat = r.getLatitude();
                     currentStoreLng = r.getLongitude();
                     storeLoaded = true;
@@ -390,7 +487,15 @@ public class RestaurantSettingsFragment extends Fragment {
             double lng,
             boolean isOpen,
             boolean showFullToast) {
-        UpdateRestaurantRequest request = new UpdateRestaurantRequest(name, address, lat, lng, isOpen);
+        UpdateRestaurantRequest request = new UpdateRestaurantRequest(
+                name,
+                address,
+                lat,
+                lng,
+                isOpen,
+                currentBannerImageUrl,
+                currentBannerText
+        );
 
         ApiClient.getService(requireContext()).updateMyRestaurantProfile(request).enqueue(new Callback<RestaurantDto>() {
             @Override
@@ -403,6 +508,8 @@ public class RestaurantSettingsFragment extends Fragment {
                     RestaurantDto r = response.body();
                     currentStoreName = r.getName() != null ? r.getName() : name;
                     currentStoreAddress = r.getAddress() != null ? r.getAddress() : address;
+                    currentBannerImageUrl = r.getBannerImageUrl();
+                    currentBannerText = r.getBannerText() != null ? r.getBannerText() : "";
                     currentStoreLat = r.getLatitude();
                     currentStoreLng = r.getLongitude();
                     storeLoaded = true;

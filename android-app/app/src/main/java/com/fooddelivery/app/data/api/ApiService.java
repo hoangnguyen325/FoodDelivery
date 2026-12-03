@@ -4,6 +4,7 @@ import com.fooddelivery.app.data.model.*;
 
 import java.util.List;
 
+import okhttp3.MultipartBody;
 import retrofit2.Call;
 import retrofit2.http.*;
 
@@ -58,6 +59,10 @@ public interface ApiService {
     @PUT("api/v1/restaurant/profile")
     Call<RestaurantDto> updateMyRestaurantProfile(@Body UpdateRestaurantRequest request);
 
+    @Multipart
+    @POST("api/v1/restaurant/banner-image")
+    Call<RestaurantDto> uploadRestaurantBannerImage(@Part MultipartBody.Part file);
+
     @GET("api/v1/restaurant/menu")
     Call<List<MenuItemDto>> getMyRestaurantMenu();
 
@@ -94,4 +99,17 @@ public interface ApiService {
 
     @GET("api/v1/driver/orders/history")
     Call<List<OrderDto>> getDriverHistory();
+
+    // Notifications (All roles)
+    @GET("api/v1/notifications")
+    Call<List<NotificationDto>> getMyNotifications();
+
+    @GET("api/v1/notifications/unread-count")
+    Call<UnreadCountDto> getUnreadNotificationCount();
+
+    @PATCH("api/v1/notifications/{id}/read")
+    Call<NotificationDto> markNotificationAsRead(@Path("id") long id);
+
+    @PATCH("api/v1/notifications/read-all")
+    Call<Void> markAllNotificationsAsRead();
 }

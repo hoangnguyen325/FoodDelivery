@@ -18,14 +18,17 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final OrderService orderService;
     private final RestaurantService restaurantService;
+    private final RealtimeNotificationService notificationService;
 
     public ReviewService(
             ReviewRepository reviewRepository,
             OrderService orderService,
-            RestaurantService restaurantService) {
+            RestaurantService restaurantService,
+            RealtimeNotificationService notificationService) {
         this.reviewRepository = reviewRepository;
         this.orderService = orderService;
         this.restaurantService = restaurantService;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -48,7 +51,9 @@ public class ReviewService {
         review.setRating(request.getRating());
         review.setComment(request.getComment());
 
-        return ReviewResponse.from(reviewRepository.save(review));
+        Review saved = reviewRepository.save(review);
+        notificationService.notifyReviewCreated(saved);
+        return ReviewResponse.from(saved);
     }
 
     public List<ReviewResponse> getRestaurantReviews(Long restaurantId) {

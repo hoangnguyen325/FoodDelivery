@@ -11,6 +11,8 @@ public class RestaurantResponse {
     private double longitude;
     private boolean open;
     private String imageUrl;
+    private String bannerImageUrl;
+    private String bannerText;
 
     public static RestaurantResponse from(Restaurant restaurant) {
         RestaurantResponse dto = new RestaurantResponse();
@@ -21,6 +23,8 @@ public class RestaurantResponse {
         dto.longitude = restaurant.getLongitude();
         dto.open = restaurant.isOpen();
         dto.imageUrl = restaurant.getImageUrl();
+        dto.bannerImageUrl = restaurant.getBannerImageUrl();
+        dto.bannerText = restaurant.getBannerText();
         return dto;
     }
 
@@ -50,5 +54,13 @@ public class RestaurantResponse {
 
     public String getImageUrl() {
         return imageUrl;
+    }
+
+    public String getBannerImageUrl() {
+        return bannerImageUrl;
+    }
+
+    public String getBannerText() {
+        return bannerText;
     }
 }
