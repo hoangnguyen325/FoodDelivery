@@ -3,6 +3,7 @@ package com.fooddelivery.app.utils;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Color;
+import android.view.ViewTreeObserver;
 
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -35,7 +36,10 @@ public class OsmMapHelper {
     private Marker customerMarker;
     private Marker driverMarker;
     private Polyline routeLine;
+    private Polyline navLine;
     private boolean hasZoomedInitial = false;
+    private int endpointRouteSeq = 0;
+    private int navRouteSeq = 0;
 
     public static void initOsmConfig(Context context) {
         Context appCtx = context.getApplicationContext();
@@ -98,11 +102,48 @@ public class OsmMapHelper {
         }
         routeLine.setPoints(Arrays.asList(restPoint, custPoint));
 
+        final int seq = ++endpointRouteSeq;
+        OsrmRouteHelper.fetchRoute(restaurantLat, restaurantLng, customerLat, customerLng, result -> {
+            if (seq != endpointRouteSeq || routeLine == null) {
+                return;
+            }
+            routeLine.setPoints(result.getPoints());
+            mapView.invalidate();
+        });
+
         if (!hasZoomedInitial) {
             hasZoomedInitial = true;
             fitBounds(restPoint, custPoint, null);
         }
         mapView.invalidate();
+    }
+
+    public void updateDriverNavigationRoute(
+            double driverLat,
+            double driverLng,
+            double destLat,
+            double destLng,
+            @Nullable OsrmRouteHelper.RouteCallback callback) {
+        if (LocationPickerHelper.isEmulatorDefaultUsaLocation(driverLat, driverLng)) {
+            return;
+        }
+        if (navLine == null) {
+            navLine = new Polyline();
+            navLine.getOutlinePaint().setColor(Color.parseColor("#1976D2"));
+            navLine.getOutlinePaint().setStrokeWidth(8f);
+            mapView.getOverlays().add(Math.min(1, mapView.getOverlays().size()), navLine);
+        }
+        final int seq = ++navRouteSeq;
+        OsrmRouteHelper.fetchRoute(driverLat, driverLng, destLat, destLng, result -> {
+            if (seq != navRouteSeq || navLine == null) {
+                return;
+            }
+            navLine.setPoints(result.getPoints());
+            mapView.invalidate();
+            if (callback != null) {
+                callback.onRouteReady(result);
+            }
+        });
     }
 
     public void updateDriverLocation(@Nullable Double driverLat, @Nullable Double driverLng, boolean centerOnDriver) {
@@ -153,7 +194,19 @@ public class OsmMapHelper {
             mapView.getController().setZoom(16.0);
         } else {
             BoundingBox box = new BoundingBox(maxLat + 0.003, maxLng + 0.003, minLat - 0.003, minLng - 0.003);
-            mapView.post(() -> mapView.zoomToBoundingBox(box, true, 60));
+            if (mapView.getWidth() > 0 && mapView.getHeight() > 0) {
+                mapView.post(() -> mapView.zoomToBoundingBox(box, true, 60));
+            } else {
+                mapView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        if (mapView.getWidth() > 0 && mapView.getHeight() > 0) {
+                            mapView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                            mapView.zoomToBoundingBox(box, true, 60);
+                        }
+                    }
+                });
+            }
         }
     }
 }

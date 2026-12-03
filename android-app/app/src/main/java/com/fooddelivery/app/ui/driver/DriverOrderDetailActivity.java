@@ -11,6 +11,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
@@ -26,6 +27,7 @@ import com.fooddelivery.app.utils.CurrencyUtils;
 import com.fooddelivery.app.utils.LocationPickerHelper;
 import com.fooddelivery.app.utils.OrderStatusUtils;
 import com.fooddelivery.app.utils.OsmMapHelper;
+import com.fooddelivery.app.utils.OsrmRouteHelper;
 import com.fooddelivery.app.utils.RoleNavigationHelper;
 
 import org.osmdroid.views.MapView;
@@ -44,12 +46,16 @@ public class DriverOrderDetailActivity extends AppCompatActivity
     private long orderId;
     private OrderDto currentOrder;
 
-    private TextView tvHeader, tvStatus, tvTrackingStatus, tvRestaurant, tvCustomer, tvItems, tvMoney;
-    private Button btnStepAction, btnToggleGps, btnPickDriverLocation;
+    private TextView tvHeader, tvStatus, tvTrackingStatus, tvRouteSummary, tvRestaurant, tvCustomer, tvItems, tvMoney;
+    private Button btnStepAction, btnToggleGps, btnPickDriverLocation, btnShowRouteSteps, btnStartNavigation;
     private MapView mapView;
     private OsmMapHelper mapHelper;
     private Double lastDisplayedDriverLat;
     private Double lastDisplayedDriverLng;
+    private Double lastRoutedOriginLat;
+    private Double lastRoutedOriginLng;
+    private String lastRoutedTargetKey;
+    private OsrmRouteHelper.RouteResult latestRouteResult;
 
     private final ActivityResultLauncher<String[]> permissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
@@ -81,6 +87,7 @@ public class DriverOrderDetailActivity extends AppCompatActivity
         tvHeader = findViewById(R.id.tvDriverDetailHeader);
         tvStatus = findViewById(R.id.tvDriverDetailStatus);
         tvTrackingStatus = findViewById(R.id.tvDriverTrackingStatus);
+        tvRouteSummary = findViewById(R.id.tvDriverRouteSummary);
         tvRestaurant = findViewById(R.id.tvDriverDetailRestaurant);
         tvCustomer = findViewById(R.id.tvDriverDetailCustomer);
         tvItems = findViewById(R.id.tvDriverDetailItems);
@@ -88,12 +95,16 @@ public class DriverOrderDetailActivity extends AppCompatActivity
         btnStepAction = findViewById(R.id.btnDriverStepAction);
         btnToggleGps = findViewById(R.id.btnToggleGpsTracking);
         btnPickDriverLocation = findViewById(R.id.btnPickDriverLocation);
+        btnShowRouteSteps = findViewById(R.id.btnShowRouteSteps);
+        btnStartNavigation = findViewById(R.id.btnStartNavigation);
         Button btnRefresh = findViewById(R.id.btnRefreshDriverDetail);
 
         mapView = findViewById(R.id.mapDriverTracking);
         mapHelper = new OsmMapHelper(this, mapView);
 
         btnRefresh.setOnClickListener(v -> loadOrderDetail());
+        btnShowRouteSteps.setOnClickListener(v -> showRouteStepsDialog());
+        btnStartNavigation.setOnClickListener(v -> openExternalNavigation());
         btnToggleGps.setOnClickListener(v -> {
             if (LocationTrackingService.isTrackingOrder(orderId)) {
                 LocationTrackingService.stopTracking(this);
@@ -220,6 +231,7 @@ public class DriverOrderDetailActivity extends AppCompatActivity
             mapHelper.updateDriverLocation(manualCoords[0], manualCoords[1], false);
         }
         updateGpsUiState(LocationTrackingService.isTrackingOrder(orderId));
+        refreshDriverNavigationRoute(true);
     }
 
     private void openDriverMapPicker() {
@@ -248,6 +260,7 @@ public class DriverOrderDetailActivity extends AppCompatActivity
                             lat,
                             lng
                     ));
+                    refreshDriverNavigationRoute(true);
                     Toast.makeText(this, "Đã cập nhật & gửi vị trí tài xế cho khách hàng", Toast.LENGTH_SHORT).show();
                 }
         );
@@ -344,8 +357,103 @@ public class DriverOrderDetailActivity extends AppCompatActivity
                         lat,
                         lng
                 ));
+                refreshDriverNavigationRoute(false);
             });
         }
+    }
+
+    private boolean isPickingUpFromRestaurant() {
+        return currentOrder != null && "READY_FOR_PICKUP".equals(currentOrder.getStatus());
+    }
+
+    private void refreshDriverNavigationRoute(boolean force) {
+        if (currentOrder == null || tvRouteSummary == null) {
+            return;
+        }
+        boolean toRestaurant = isPickingUpFromRestaurant();
+        double destLat = toRestaurant ? currentOrder.getRestaurantLat() : currentOrder.getDeliveryLat();
+        double destLng = toRestaurant ? currentOrder.getRestaurantLng() : currentOrder.getDeliveryLng();
+        String targetLabel = toRestaurant
+                ? ("tới quán " + currentOrder.getRestaurantName())
+                : "tới điểm giao khách";
+
+        double originLat = lastDisplayedDriverLat != null
+                ? lastDisplayedDriverLat
+                : currentOrder.getRestaurantLat();
+        double originLng = lastDisplayedDriverLng != null
+                ? lastDisplayedDriverLng
+                : currentOrder.getRestaurantLng();
+
+        String targetKey = targetLabel + ":" + destLat + "," + destLng;
+        if (!force && targetKey.equals(lastRoutedTargetKey)
+                && lastRoutedOriginLat != null && lastRoutedOriginLng != null
+                && Math.abs(originLat - lastRoutedOriginLat) < 0.0002
+                && Math.abs(originLng - lastRoutedOriginLng) < 0.0002) {
+            return;
+        }
+
+        lastRoutedOriginLat = originLat;
+        lastRoutedOriginLng = originLng;
+        lastRoutedTargetKey = targetKey;
+
+        // If driver hasn't started GPS near restaurant when picking up, show restaurant -> customer route stats
+        if (lastDisplayedDriverLat == null && toRestaurant) {
+            destLat = currentOrder.getDeliveryLat();
+            destLng = currentOrder.getDeliveryLng();
+            targetLabel = "quán → khách";
+        }
+
+        final String finalTargetLabel = targetLabel;
+        mapHelper.updateDriverNavigationRoute(originLat, originLng, destLat, destLng, result -> {
+            latestRouteResult = result;
+            String distText = OsrmRouteHelper.formatDistance(result.getDistanceMeters());
+            String durText = OsrmRouteHelper.formatDuration(result.getDurationSeconds());
+            String nextStep = "";
+            for (OsrmRouteHelper.RouteStep step : result.getSteps()) {
+                if (step.getDistanceMeters() > 5 || result.getSteps().size() == 1) {
+                    nextStep = "\nTiếp theo: " + step.getInstruction();
+                    break;
+                }
+            }
+            tvRouteSummary.setText("Tuyến " + finalTargetLabel + ": " + distText + " (~" + durText + ")" + nextStep);
+        });
+    }
+
+    private void showRouteStepsDialog() {
+        if (latestRouteResult == null || latestRouteResult.getSteps().isEmpty()) {
+            Toast.makeText(this, "Đang tải chỉ dẫn tuyến đường...", Toast.LENGTH_SHORT).show();
+            refreshDriverNavigationRoute(true);
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        List<OsrmRouteHelper.RouteStep> steps = latestRouteResult.getSteps();
+        for (int i = 0; i < steps.size(); i++) {
+            OsrmRouteHelper.RouteStep step = steps.get(i);
+            sb.append(i + 1).append(". ").append(step.getInstruction());
+            if (step.getDistanceMeters() > 0) {
+                sb.append(" (").append(OsrmRouteHelper.formatDistance(step.getDistanceMeters())).append(")");
+            }
+            if (i < steps.size() - 1) {
+                sb.append("\n\n");
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Chỉ dẫn từng bước (" + OsrmRouteHelper.formatDistance(latestRouteResult.getDistanceMeters())
+                        + " • ~" + OsrmRouteHelper.formatDuration(latestRouteResult.getDurationSeconds()) + ")")
+                .setMessage(sb.toString())
+                .setPositiveButton("Đóng", null)
+                .setNeutralButton("Mở dẫn đường", (d, w) -> openExternalNavigation())
+                .show();
+    }
+
+    private void openExternalNavigation() {
+        if (currentOrder == null) {
+            return;
+        }
+        boolean toRestaurant = isPickingUpFromRestaurant();
+        double destLat = toRestaurant ? currentOrder.getRestaurantLat() : currentOrder.getDeliveryLat();
+        double destLng = toRestaurant ? currentOrder.getRestaurantLng() : currentOrder.getDeliveryLng();
+        OsrmRouteHelper.openExternalNavigation(this, lastDisplayedDriverLat, lastDisplayedDriverLng, destLat, destLng);
     }
 
     @Override

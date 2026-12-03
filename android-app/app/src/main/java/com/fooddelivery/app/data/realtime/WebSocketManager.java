@@ -57,6 +57,9 @@ public final class WebSocketManager {
     private boolean connected = false;
     private boolean keepAliveForTracking = false;
     private boolean manualDisconnect = false;
+    private Long pendingOrderId = null;
+    private Double pendingLat = null;
+    private Double pendingLng = null;
 
     private final Runnable reconnectRunnable = () -> {
         if (!manualDisconnect && (keepAliveForTracking || !listeners.isEmpty())) {
@@ -142,9 +145,21 @@ public final class WebSocketManager {
         webSocket = client.newWebSocket(request, new WebSocketListener() {
             @Override
             public void onOpen(WebSocket ws, Response response) {
+                Long flushOrderId;
+                Double flushLat;
+                Double flushLng;
                 synchronized (WebSocketManager.this) {
                     connecting = false;
                     connected = true;
+                    flushOrderId = pendingOrderId;
+                    flushLat = pendingLat;
+                    flushLng = pendingLng;
+                    pendingOrderId = null;
+                    pendingLat = null;
+                    pendingLng = null;
+                }
+                if (flushOrderId != null && flushLat != null && flushLng != null) {
+                    ws.send(buildLocationPayload(flushOrderId, flushLat, flushLng));
                 }
                 notifyConnectionChanged(true);
             }
@@ -230,16 +245,27 @@ public final class WebSocketManager {
         synchronized (this) {
             ws = this.webSocket;
             if (!connected || ws == null) {
+                pendingOrderId = orderId;
+                pendingLat = lat;
+                pendingLng = lng;
+                manualDisconnect = false;
                 connectInternal();
                 return false;
             }
+            pendingOrderId = null;
+            pendingLat = null;
+            pendingLng = null;
         }
+        return ws.send(buildLocationPayload(orderId, lat, lng));
+    }
+
+    private String buildLocationPayload(long orderId, double lat, double lng) {
         JsonObject payload = new JsonObject();
         payload.addProperty("type", "LOCATION_UPDATE");
         payload.addProperty("orderId", orderId);
         payload.addProperty("lat", lat);
         payload.addProperty("lng", lng);
-        return ws.send(payload.toString());
+        return payload.toString();
     }
 
     public synchronized void disconnect() {
@@ -247,6 +273,9 @@ public final class WebSocketManager {
         keepAliveForTracking = false;
         connecting = false;
         connected = false;
+        pendingOrderId = null;
+        pendingLat = null;
+        pendingLng = null;
         mainHandler.removeCallbacks(reconnectRunnable);
         if (webSocket != null) {
             webSocket.close(1000, "User logged out");

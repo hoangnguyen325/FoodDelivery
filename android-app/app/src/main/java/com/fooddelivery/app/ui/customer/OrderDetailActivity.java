@@ -23,6 +23,7 @@ import com.fooddelivery.app.utils.CurrencyUtils;
 import com.fooddelivery.app.utils.LocationPickerHelper;
 import com.fooddelivery.app.utils.OrderStatusUtils;
 import com.fooddelivery.app.utils.OsmMapHelper;
+import com.fooddelivery.app.utils.OsrmRouteHelper;
 import com.fooddelivery.app.utils.RoleNavigationHelper;
 import com.google.android.material.appbar.MaterialToolbar;
 
@@ -45,6 +46,10 @@ public class OrderDetailActivity extends AppCompatActivity implements WebSocketM
     private OsmMapHelper mapHelper;
     private MaterialToolbar toolbar;
     private boolean hasCenteredOnDriver = false;
+    private String currentOrderStatus;
+    private OrderDto currentOrder;
+    private Double lastRoutedDriverLat;
+    private Double lastRoutedDriverLng;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -142,7 +147,9 @@ public class OrderDetailActivity extends AppCompatActivity implements WebSocketM
     }
 
     private void bindOrder(OrderDto order) {
+        currentOrder = order;
         String status = order.getStatus();
+        currentOrderStatus = status;
         tvHeader.setText("Đơn hàng #" + order.getId() + " - " + order.getRestaurantName());
         tvStatus.setText("Trạng thái: " + OrderStatusUtils.formatStatus(status));
         tvStatus.setTextColor(OrderStatusUtils.getStatusColor(this, status));
@@ -191,6 +198,27 @@ public class OrderDetailActivity extends AppCompatActivity implements WebSocketM
                 location.getLat(),
                 location.getLng()
         ));
+        if (currentOrder != null && (lastRoutedDriverLat == null
+                || Math.abs(location.getLat() - lastRoutedDriverLat) >= 0.0002
+                || Math.abs(location.getLng() - lastRoutedDriverLng) >= 0.0002)) {
+            lastRoutedDriverLat = location.getLat();
+            lastRoutedDriverLng = location.getLng();
+            boolean toRestaurant = "READY_FOR_PICKUP".equals(currentOrderStatus);
+            double destLat = toRestaurant ? currentOrder.getRestaurantLat() : currentOrder.getDeliveryLat();
+            double destLng = toRestaurant ? currentOrder.getRestaurantLng() : currentOrder.getDeliveryLng();
+            String destLabel = toRestaurant ? "tới quán" : "tới bạn";
+            mapHelper.updateDriverNavigationRoute(location.getLat(), location.getLng(), destLat, destLng, result ->
+                    tvLiveTrackingStatus.setText(String.format(
+                            Locale.US,
+                            "Tài xế còn cách %s %s (~%s) • %.5f, %.5f",
+                            destLabel,
+                            OsrmRouteHelper.formatDistance(result.getDistanceMeters()),
+                            OsrmRouteHelper.formatDuration(result.getDurationSeconds()),
+                            location.getLat(),
+                            location.getLng()
+                    ))
+            );
+        }
     }
 
     @Override
@@ -207,6 +235,15 @@ public class OrderDetailActivity extends AppCompatActivity implements WebSocketM
     public void onDriverLocation(LocationDto location) {
         if (location != null && location.getOrderId() != null && location.getOrderId() == orderId) {
             applyDriverLocation(location);
+        }
+    }
+
+    @Override
+    public void onConnectionChanged(boolean connected) {
+        if (connected && ("READY_FOR_PICKUP".equals(currentOrderStatus)
+                || "PICKED_UP".equals(currentOrderStatus)
+                || "DELIVERING".equals(currentOrderStatus))) {
+            loadLatestDriverLocation();
         }
     }
 

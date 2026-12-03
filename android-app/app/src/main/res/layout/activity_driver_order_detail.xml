@@ -62,6 +62,42 @@
                 android:layout_height="220dp"
                 android:layout_marginTop="8dp" />
 
+            <TextView
+                android:id="@+id/tvDriverRouteSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Đang tính tuyến đường..."
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnShowRouteSteps"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="Chỉ dẫn đường"
+                    android:textAllCaps="false" />
+
+                <Button
+                    android:id="@+id/btnStartNavigation"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:text="Dẫn đường"
+                    android:textAllCaps="false" />
+            </LinearLayout>
+
             <Button
                 android:id="@+id/btnToggleGpsTracking"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
