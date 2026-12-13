@@ -48,6 +48,7 @@ public class CustomerHomeFragment extends Fragment {
             intent.putExtra("restaurantId", restaurant.getId());
             intent.putExtra("restaurantName", restaurant.getName());
             intent.putExtra("restaurantAddress", restaurant.getAddress());
+            intent.putExtra("restaurantImageUrl", restaurant.getImageUrl());
             startActivity(intent);
         });
 

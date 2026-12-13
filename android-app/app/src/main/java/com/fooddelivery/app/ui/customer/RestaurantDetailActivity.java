@@ -59,6 +59,7 @@ public class RestaurantDetailActivity extends AppCompatActivity {
         restaurantId = getIntent().getLongExtra("restaurantId", -1L);
         restaurantName = getIntent().getStringExtra("restaurantName");
         String address = getIntent().getStringExtra("restaurantAddress");
+        String initialImageUrl = getIntent().getStringExtra("restaurantImageUrl");
 
         toolbar = findViewById(R.id.toolbar);
         RoleNavigationHelper.setupBackToolbar(
@@ -91,7 +92,7 @@ public class RestaurantDetailActivity extends AppCompatActivity {
         Button btnViewCart = findViewById(R.id.btnViewCart);
         btnViewCart.setVisibility(View.GONE);
 
-        imgCover.setImageResource(DemoImageUtils.getRestaurantImage(restaurantName));
+        ImageLoaderHelper.loadInto(imgCover, initialImageUrl, DemoImageUtils.getRestaurantImage(restaurantName), 900);
         tvName.setText(restaurantName != null ? restaurantName : "Chi tiết nhà hàng");
         tvAddress.setText(address != null ? address : "");
 
@@ -149,8 +150,8 @@ public class RestaurantDetailActivity extends AppCompatActivity {
                     restaurantName = r.getName();
                     tvName.setText(restaurantName);
                     toolbar.setTitle(restaurantName);
-                    imgCover.setImageResource(DemoImageUtils.getRestaurantImage(restaurantName));
                 }
+                ImageLoaderHelper.loadInto(imgCover, r.getImageUrl(), DemoImageUtils.getRestaurantImage(restaurantName), 900);
                 if (r.getAddress() != null) {
                     tvAddress.setText(r.getAddress());
                 }

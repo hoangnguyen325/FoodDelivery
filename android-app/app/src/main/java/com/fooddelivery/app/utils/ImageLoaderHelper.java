@@ -23,14 +23,19 @@ import okhttp3.Response;
  */
 public final class ImageLoaderHelper {
 
-    private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool();
+    private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(4);
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final OkHttpClient CLIENT = new OkHttpClient.Builder()
             .connectTimeout(6, TimeUnit.SECONDS)
             .readTimeout(8, TimeUnit.SECONDS)
             .build();
 
-    private static final LruCache<String, Bitmap> CACHE = new LruCache<>(20);
+    private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>(16 * 1024) {
+        @Override
+        protected int sizeOf(String key, Bitmap value) {
+            return Math.max(1, value.getByteCount() / 1024);
+        }
+    };
 
     private ImageLoaderHelper() {
     }
@@ -57,6 +62,14 @@ public final class ImageLoaderHelper {
             @Nullable ImageView target,
             @Nullable String rawUrl,
             @DrawableRes int fallbackRes) {
+        loadInto(target, rawUrl, fallbackRes, 720);
+    }
+
+    public static void loadInto(
+            @Nullable ImageView target,
+            @Nullable String rawUrl,
+            @DrawableRes int fallbackRes,
+            int maxDimPx) {
         if (target == null) {
             return;
         }
@@ -75,7 +88,7 @@ public final class ImageLoaderHelper {
 
         target.setImageResource(fallbackRes);
         EXECUTOR.execute(() -> {
-            Bitmap bitmap = downloadScaledBitmap(fullUrl, 1080);
+            Bitmap bitmap = downloadScaledBitmap(fullUrl, maxDimPx);
             if (bitmap == null) {
                 return;
             }
@@ -91,7 +104,10 @@ public final class ImageLoaderHelper {
 
     @Nullable
     private static Bitmap downloadScaledBitmap(String url, int maxDimPx) {
-        Request req = new Request.Builder().url(url).build();
+        Request req = new Request.Builder()
+                .url(url)
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) FoodDeliveryApp/1.0")
+                .build();
         try (Response resp = CLIENT.newCall(req).execute()) {
             if (!resp.isSuccessful() || resp.body() == null) {
                 return null;

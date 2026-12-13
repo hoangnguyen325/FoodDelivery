@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.fooddelivery.app.R;
 import com.fooddelivery.app.data.model.RestaurantDto;
 import com.fooddelivery.app.utils.DemoImageUtils;
+import com.fooddelivery.app.utils.ImageLoaderHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +49,12 @@ public class RestaurantAdapter extends RecyclerView.Adapter<RestaurantAdapter.Vi
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         RestaurantDto item = items.get(position);
-        holder.imgThumb.setImageResource(DemoImageUtils.getRestaurantImage(item.getName()));
+        ImageLoaderHelper.loadInto(
+                holder.imgThumb,
+                item.getImageUrl(),
+                DemoImageUtils.getRestaurantImage(item.getName()),
+                480
+        );
         holder.tvName.setText(item.getName());
         holder.tvAddress.setText(item.getAddress());
         holder.tvStatus.setText(item.isOpen() ? "Đang mở cửa" : "Đang đóng cửa");

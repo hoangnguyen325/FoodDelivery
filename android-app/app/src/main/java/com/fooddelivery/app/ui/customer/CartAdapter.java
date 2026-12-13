@@ -14,6 +14,7 @@ import com.fooddelivery.app.R;
 import com.fooddelivery.app.data.local.CartManager;
 import com.fooddelivery.app.utils.CurrencyUtils;
 import com.fooddelivery.app.utils.DemoImageUtils;
+import com.fooddelivery.app.utils.ImageLoaderHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -59,7 +60,12 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.ViewHolder> {
             holder.tvRestaurantHeader.setVisibility(View.GONE);
         }
 
-        holder.imgThumb.setImageResource(DemoImageUtils.getMenuItemImage(item.getMenuItem().getName()));
+        ImageLoaderHelper.loadInto(
+                holder.imgThumb,
+                item.getMenuItem().getImageUrl(),
+                DemoImageUtils.getMenuItemImage(item.getMenuItem().getName()),
+                360
+        );
         holder.tvName.setText(item.getMenuItem().getName());
         holder.tvRestaurant.setText(item.getRestaurantName());
         holder.tvPrice.setText(CurrencyUtils.formatVnd(item.getSubtotal()));

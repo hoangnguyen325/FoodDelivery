@@ -1,5 +1,8 @@
 package com.fooddelivery.config;
 
+import com.fooddelivery.entity.MenuItem;
+import com.fooddelivery.entity.Restaurant;
+import com.fooddelivery.entity.User;
 import com.fooddelivery.repository.MenuItemRepository;
 import com.fooddelivery.repository.OrderRepository;
 import com.fooddelivery.repository.RestaurantRepository;
@@ -11,6 +14,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -59,8 +64,27 @@ class DataSeederTest {
         assertThat(userRepository.existsByEmail("quan1@demo.com")).isTrue();
         assertThat(userRepository.existsByEmail("quan2@demo.com")).isTrue();
         assertThat(userRepository.existsByEmail("driver@demo.com")).isTrue();
-        assertThat(restaurantsAfterFirstRun).isGreaterThanOrEqualTo(2);
-        assertThat(menuItemsAfterFirstRun).isGreaterThanOrEqualTo(7);
+
+        List<String> scrapedEmails = List.of(
+                "lotteria@demo.com",
+                "micayseoul@demo.com",
+                "nethue@demo.com",
+                "pizzahut@demo.com",
+                "starbucks@demo.com",
+                "thienvuong@demo.com"
+        );
+        for (String email : scrapedEmails) {
+            User owner = userRepository.findByEmail(email).orElseThrow();
+            assertThat(passwordEncoder.matches("123456", owner.getPasswordHash())).isTrue();
+            Restaurant rest = restaurantRepository.findByOwnerId(owner.getId()).orElseThrow();
+            assertThat(rest.getImageUrl()).isNotBlank();
+            List<MenuItem> items = menuItemRepository.findByRestaurantId(rest.getId());
+            assertThat(items).isNotEmpty();
+            assertThat(items).anyMatch(item -> item.getImageUrl() != null && !item.getImageUrl().isBlank());
+        }
+
+        assertThat(restaurantsAfterFirstRun).isGreaterThanOrEqualTo(8);
+        assertThat(menuItemsAfterFirstRun).isGreaterThanOrEqualTo(500);
         assertThat(ordersAfterFirstRun).isGreaterThanOrEqualTo(1);
         assertThat(reviewsAfterFirstRun).isGreaterThanOrEqualTo(1);
 

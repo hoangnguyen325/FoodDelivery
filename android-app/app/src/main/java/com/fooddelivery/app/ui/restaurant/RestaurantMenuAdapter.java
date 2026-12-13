@@ -14,6 +14,7 @@ import com.fooddelivery.app.R;
 import com.fooddelivery.app.data.model.MenuItemDto;
 import com.fooddelivery.app.utils.CurrencyUtils;
 import com.fooddelivery.app.utils.DemoImageUtils;
+import com.fooddelivery.app.utils.ImageLoaderHelper;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.util.ArrayList;
@@ -54,7 +55,12 @@ public class RestaurantMenuAdapter extends RecyclerView.Adapter<RestaurantMenuAd
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         MenuItemDto item = items.get(position);
-        holder.imgThumb.setImageResource(DemoImageUtils.getMenuItemImage(item.getName()));
+        ImageLoaderHelper.loadInto(
+                holder.imgThumb,
+                item.getImageUrl(),
+                DemoImageUtils.getMenuItemImage(item.getName()),
+                360
+        );
         holder.tvName.setText(item.getName());
         holder.tvDesc.setText(item.getDescription() != null && !item.getDescription().isEmpty()
                 ? item.getDescription()

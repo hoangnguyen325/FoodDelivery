@@ -1,5 +1,8 @@
 package com.fooddelivery.config;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fooddelivery.entity.MenuItem;
 import com.fooddelivery.entity.Order;
 import com.fooddelivery.entity.OrderItem;
@@ -18,11 +21,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -34,6 +41,7 @@ import java.util.List;
 public class DataSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
+    private static final String SHOPEEFOOD_SEED_PATH = "seed/shopeefood_seed.json";
 
     private final UserRepository userRepository;
     private final RestaurantRepository restaurantRepository;
@@ -41,6 +49,7 @@ public class DataSeeder implements CommandLineRunner {
     private final OrderRepository orderRepository;
     private final ReviewRepository reviewRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public DataSeeder(
             UserRepository userRepository,
@@ -136,7 +145,84 @@ public class DataSeeder implements CommandLineRunner {
             }
         }
 
+        seedScrapedRestaurants();
+
         log.info("DataSeeder verified demo accounts: customer@demo.com, quan1@demo.com, quan2@demo.com, driver@demo.com (password: 123456)");
+        log.info("DataSeeder verified ShopeeFood accounts: lotteria@demo.com, micayseoul@demo.com, nethue@demo.com, pizzahut@demo.com, starbucks@demo.com, thienvuong@demo.com (password: 123456)");
+    }
+
+    private void seedScrapedRestaurants() {
+        ClassPathResource resource = new ClassPathResource(SHOPEEFOOD_SEED_PATH);
+        if (!resource.exists()) {
+            log.warn("ShopeeFood seed file not found at classpath:{}", SHOPEEFOOD_SEED_PATH);
+            return;
+        }
+
+        List<ScrapedRestaurantSeed> seeds;
+        try (InputStream is = resource.getInputStream()) {
+            seeds = objectMapper.readValue(is, new TypeReference<>() {});
+        } catch (IOException ex) {
+            throw new IllegalStateException("Không thể đọc dữ liệu seed ShopeeFood từ " + SHOPEEFOOD_SEED_PATH, ex);
+        }
+
+        for (ScrapedRestaurantSeed seed : seeds) {
+            User owner = ensureUser(
+                    seed.ownerEmail(),
+                    seed.ownerPassword(),
+                    seed.ownerFullName(),
+                    seed.ownerPhone(),
+                    Role.RESTAURANT
+            );
+            ensureScrapedRestaurant(owner, seed);
+        }
+    }
+
+    private void ensureScrapedRestaurant(User owner, ScrapedRestaurantSeed seed) {
+        Restaurant restaurant = restaurantRepository.findByOwnerId(owner.getId()).map(existing -> {
+            boolean changed = false;
+            if ((existing.getImageUrl() == null || existing.getImageUrl().isBlank()) && seed.imageUrl() != null) {
+                existing.setImageUrl(seed.imageUrl());
+                changed = true;
+            }
+            if ((existing.getBannerImageUrl() == null || existing.getBannerImageUrl().isBlank()) && seed.bannerImageUrl() != null) {
+                existing.setBannerImageUrl(seed.bannerImageUrl());
+                changed = true;
+            }
+            if ((existing.getBannerText() == null || existing.getBannerText().isBlank()) && seed.bannerText() != null) {
+                existing.setBannerText(seed.bannerText());
+                changed = true;
+            }
+            return changed ? restaurantRepository.save(existing) : existing;
+        }).orElseGet(() -> {
+            Restaurant r = new Restaurant();
+            r.setOwner(owner);
+            r.setName(seed.name());
+            r.setAddress(seed.address());
+            r.setLatitude(seed.latitude());
+            r.setLongitude(seed.longitude());
+            r.setOpen(seed.open());
+            r.setImageUrl(seed.imageUrl());
+            r.setBannerImageUrl(seed.bannerImageUrl());
+            r.setBannerText(seed.bannerText());
+            return restaurantRepository.save(r);
+        });
+
+        if (menuItemRepository.findByRestaurantId(restaurant.getId()).isEmpty()
+                && seed.menuItems() != null
+                && !seed.menuItems().isEmpty()) {
+            List<MenuItem> batch = new ArrayList<>(seed.menuItems().size());
+            for (ScrapedMenuItemSeed itemSeed : seed.menuItems()) {
+                MenuItem item = new MenuItem();
+                item.setRestaurant(restaurant);
+                item.setName(itemSeed.name());
+                item.setDescription(itemSeed.description());
+                item.setPrice(new BigDecimal(itemSeed.price()));
+                item.setAvailable(itemSeed.available());
+                item.setImageUrl(itemSeed.imageUrl());
+                batch.add(item);
+            }
+            menuItemRepository.saveAll(batch);
+        }
     }
 
     private User ensureUser(String email, String rawPassword, String fullName, String phone, Role role) {
@@ -205,5 +291,31 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private record MenuItemSeed(String name, String description, String price, boolean available) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record ScrapedRestaurantSeed(
+            String ownerEmail,
+            String ownerPassword,
+            String ownerFullName,
+            String ownerPhone,
+            String name,
+            String address,
+            double latitude,
+            double longitude,
+            boolean open,
+            String imageUrl,
+            String bannerImageUrl,
+            String bannerText,
+            List<ScrapedMenuItemSeed> menuItems) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record ScrapedMenuItemSeed(
+            String name,
+            String description,
+            String price,
+            boolean available,
+            String imageUrl) {
     }
 }

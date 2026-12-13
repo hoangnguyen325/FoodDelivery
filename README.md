@@ -58,12 +58,18 @@ Cấu hình mặc định trong `backend/src/main/resources/application.yml`:
 ### Bước 3: Dữ liệu mẫu tự động (`DataSeeder`)
 Khi khởi động lần đầu (profile mặc định, không phải `test`), `DataSeeder` tự động tạo sẵn các tài khoản và dữ liệu demo (mật khẩu chung: `123456`):
 
-| Vai trò | Email | Mật khẩu | Ghi chú |
-| :--- | :--- | :--- | :--- |
-| `CUSTOMER` | `customer@demo.com` | `123456` | Có sẵn 1 đơn hoàn tất & đánh giá mẫu |
-| `RESTAURANT` | `quan1@demo.com` | `123456` | **Cơm Tấm Sài Gòn 68** (4 món) |
-| `RESTAURANT` | `quan2@demo.com` | `123456` | **Phở Bò Hà Nội Xưa** (3 món) |
-| `DRIVER` | `driver@demo.com` | `123456` | Tài xế sẵn sàng nhận đơn |
+| Vai trò | Email | Mật khẩu | SĐT | Ghi chú |
+| :--- | :--- | :--- | :--- | :--- |
+| `CUSTOMER` | `customer@demo.com` | `123456` | `0901000001` | Có sẵn 1 đơn hoàn tất & đánh giá mẫu |
+| `RESTAURANT` | `quan1@demo.com` | `123456` | `0902000001` | **Cơm Tấm Sài Gòn 68** (4 món) |
+| `RESTAURANT` | `quan2@demo.com` | `123456` | `0902000002` | **Phở Bò Hà Nội Xưa** (3 món) |
+| `RESTAURANT` | `lotteria@demo.com` | `123456` | `02437481107` | **Gà Rán & Burger Lotteria - Mega Market Phạm Văn Đồng** (86 món) |
+| `RESTAURANT` | `micayseoul@demo.com` | `123456` | `0972868470` | **Mì Cay Seoul - Trần Đại Nghĩa** (102 món) |
+| `RESTAURANT` | `nethue@demo.com` | `123456` | `02439381795` | **Nét Huế - Hàng Bông** (84 món) |
+| `RESTAURANT` | `pizzahut@demo.com` | `123456` | `02437738924` | **Pizza Hut - Tôn Đức Thắng** (151 món) |
+| `RESTAURANT` | `starbucks@demo.com` | `123456` | `02432013803` | **Starbucks Coffee – Hàng Điếu** (103 món) |
+| `RESTAURANT` | `thienvuong@demo.com` | `123456` | `0376866288` | **Thiên Vương - Gà Mẹt & Gà Không Lối Thoát** (65 món) |
+| `DRIVER` | `driver@demo.com` | `123456` | `0903000003` | Tài xế sẵn sàng nhận đơn |
 
 ### Chạy kiểm thử tích hợp Backend
 Các test dùng H2 in-memory (`@ActiveProfiles("test")`), không cần PostgreSQL:
