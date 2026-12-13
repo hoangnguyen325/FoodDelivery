@@ -163,6 +163,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:textColor="@color/text_secondary" />
+
+            <Button
+                android:id="@+id/btnCallCustomer"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="8dp"
+                android:text="Gọi cho khách hàng"
+                android:textAllCaps="false" />
         </LinearLayout>
 
         <TextView

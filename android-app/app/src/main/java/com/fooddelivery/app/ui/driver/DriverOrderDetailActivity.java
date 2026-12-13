@@ -1,7 +1,9 @@
 package com.fooddelivery.app.ui.driver;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -46,9 +48,10 @@ public class DriverOrderDetailActivity extends AppCompatActivity
 
     private long orderId;
     private OrderDto currentOrder;
+    private static final java.util.Set<Long> calledOrderIds = new java.util.HashSet<>();
 
     private TextView tvHeader, tvStatus, tvTrackingStatus, tvRouteSummary, tvRestaurant, tvCustomer, tvItems, tvMoney;
-    private Button btnStepAction, btnToggleGps, btnPickDriverLocation, btnShowRouteSteps, btnStartNavigation;
+    private Button btnStepAction, btnToggleGps, btnPickDriverLocation, btnShowRouteSteps, btnStartNavigation, btnCallCustomer;
     private MapView mapView;
     private OsmMapHelper mapHelper;
     private MaterialToolbar toolbar;
@@ -101,6 +104,7 @@ public class DriverOrderDetailActivity extends AppCompatActivity
         btnPickDriverLocation = findViewById(R.id.btnPickDriverLocation);
         btnShowRouteSteps = findViewById(R.id.btnShowRouteSteps);
         btnStartNavigation = findViewById(R.id.btnStartNavigation);
+        btnCallCustomer = findViewById(R.id.btnCallCustomer);
         Button btnRefresh = findViewById(R.id.btnRefreshDriverDetail);
 
         mapView = findViewById(R.id.mapDriverTracking);
@@ -109,6 +113,23 @@ public class DriverOrderDetailActivity extends AppCompatActivity
         btnRefresh.setOnClickListener(v -> loadOrderDetail());
         btnShowRouteSteps.setOnClickListener(v -> showRouteStepsDialog());
         btnStartNavigation.setOnClickListener(v -> openExternalNavigation());
+        btnCallCustomer.setOnClickListener(v -> {
+            if (currentOrder == null) return;
+            String phone = currentOrder.getCustomerPhone();
+            if (phone == null || phone.trim().isEmpty() || "Chưa có SĐT".equals(phone)) {
+                Toast.makeText(this, "Không có số điện thoại khách hàng", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            calledOrderIds.add(orderId);
+            bindOrder(currentOrder);
+            try {
+                Intent intent = new Intent(Intent.ACTION_DIAL);
+                intent.setData(Uri.parse("tel:" + phone));
+                startActivity(intent);
+            } catch (Exception e) {
+                Toast.makeText(this, "Không thể mở ứng dụng gọi điện", Toast.LENGTH_SHORT).show();
+            }
+        });
         btnToggleGps.setOnClickListener(v -> {
             if (LocationTrackingService.isTrackingOrder(orderId)) {
                 LocationTrackingService.stopTracking(this);
@@ -122,7 +143,12 @@ public class DriverOrderDetailActivity extends AppCompatActivity
 
         btnStepAction.setOnClickListener(v -> {
             if (currentOrder == null) return;
-            String nextStatus = DriverOrderAdapter.getNextDriverStatus(currentOrder.getStatus());
+            String status = currentOrder.getStatus();
+            if ("DELIVERING".equals(status) && !calledOrderIds.contains(orderId)) {
+                Toast.makeText(this, "Vui lòng gọi cho khách hàng trước khi hoàn tất giao hàng", Toast.LENGTH_LONG).show();
+                return;
+            }
+            String nextStatus = DriverOrderAdapter.getNextDriverStatus(status);
             if (nextStatus != null) {
                 updateStatus(nextStatus);
             }
@@ -221,6 +247,15 @@ public class DriverOrderDetailActivity extends AppCompatActivity
             btnStepAction.setText(actionLabel);
             btnToggleGps.setVisibility(View.VISIBLE);
             btnPickDriverLocation.setVisibility(View.VISIBLE);
+
+            if ("DELIVERING".equals(status)) {
+                boolean hasCalled = calledOrderIds.contains(orderId);
+                btnStepAction.setEnabled(hasCalled);
+                btnStepAction.setAlpha(hasCalled ? 1.0f : 0.6f);
+            } else {
+                btnStepAction.setEnabled(true);
+                btnStepAction.setAlpha(1.0f);
+            }
         } else {
             btnStepAction.setVisibility(View.GONE);
             btnToggleGps.setVisibility(View.GONE);
