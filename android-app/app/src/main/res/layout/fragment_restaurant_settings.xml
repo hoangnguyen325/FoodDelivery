@@ -139,6 +139,15 @@
                     android:layout_marginTop="16dp"
                     android:text="Sửa thông tin cá nhân"
                     android:textAllCaps="false" />
+
+                <Button
+                    android:id="@+id/btnRestChangePassword"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:text="Đổi mật khẩu"
+                    android:textAllCaps="false" />
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 

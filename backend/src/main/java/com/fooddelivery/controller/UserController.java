@@ -1,23 +1,29 @@
 package com.fooddelivery.controller;
 
+import com.fooddelivery.dto.ChangePasswordRequest;
 import com.fooddelivery.dto.UpdateProfileRequest;
 import com.fooddelivery.dto.UserProfileResponse;
 import com.fooddelivery.entity.User;
 import com.fooddelivery.repository.UserRepository;
 import com.fooddelivery.security.CustomUserDetails;
+import com.fooddelivery.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/users")
 public class UserController {
 
     private final UserRepository userRepository;
+    private final AuthService authService;
 
-    public UserController(UserRepository userRepository) {
+    public UserController(UserRepository userRepository, AuthService authService) {
         this.userRepository = userRepository;
+        this.authService = authService;
     }
 
     @GetMapping("/me")
@@ -44,5 +50,13 @@ public class UserController {
         }
         User updated = userRepository.save(user);
         return ResponseEntity.ok(UserProfileResponse.from(updated));
+    }
+
+    @PostMapping("/me/change-password")
+    public ResponseEntity<Map<String, String>> changePassword(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(userDetails.getId(), request);
+        return ResponseEntity.ok(Map.of("message", "Đổi mật khẩu thành công"));
     }
 }

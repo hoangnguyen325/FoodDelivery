@@ -17,11 +17,20 @@ public interface ApiService {
     @POST("api/v1/auth/login")
     Call<AuthResponse> login(@Body LoginRequest request);
 
+    @POST("api/v1/auth/forgot-password")
+    Call<ForgotPasswordResponse> forgotPassword(@Body ForgotPasswordRequest request);
+
+    @POST("api/v1/auth/reset-password")
+    Call<SimpleMessageResponse> resetPassword(@Body ResetPasswordRequest request);
+
     @GET("api/v1/users/me")
     Call<UserProfileDto> getMyProfile();
 
     @PUT("api/v1/users/me")
     Call<UserProfileDto> updateMyProfile(@Body UpdateProfileRequest request);
+
+    @POST("api/v1/users/me/change-password")
+    Call<SimpleMessageResponse> changePassword(@Body ChangePasswordRequest request);
 
     // Public Restaurants
     @GET("api/v1/restaurants")

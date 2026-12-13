@@ -7,6 +7,8 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.fooddelivery.app.R;
@@ -30,6 +32,18 @@ public class LoginActivity extends AppCompatActivity {
     private EditText etEmail, etPassword;
     private Button btnLogin;
 
+    private final ActivityResultLauncher<Intent> forgotPasswordLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    String resetEmail = result.getData().getStringExtra("email");
+                    if (resetEmail != null && !resetEmail.isEmpty()) {
+                        etEmail.setText(resetEmail);
+                        etPassword.setText("");
+                        etPassword.requestFocus();
+                    }
+                }
+            });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -39,9 +53,15 @@ public class LoginActivity extends AppCompatActivity {
         etPassword = findViewById(R.id.etPassword);
         btnLogin = findViewById(R.id.btnLogin);
         TextView tvGoRegister = findViewById(R.id.tvGoRegister);
+        TextView tvForgotPassword = findViewById(R.id.tvForgotPassword);
 
         btnLogin.setOnClickListener(v -> performLogin());
         tvGoRegister.setOnClickListener(v -> startActivity(new Intent(this, RegisterActivity.class)));
+        tvForgotPassword.setOnClickListener(v -> {
+            Intent intent = new Intent(this, ForgotPasswordActivity.class);
+            intent.putExtra("email", etEmail.getText().toString().trim());
+            forgotPasswordLauncher.launch(intent);
+        });
 
         bindDemoAccount(R.id.btnDemoCustomer, "Khách hàng", "customer@demo.com");
         bindDemoAccount(R.id.btnDemoDriver, "Tài xế", "driver@demo.com");

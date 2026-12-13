@@ -31,6 +31,7 @@ import com.fooddelivery.app.utils.ApiErrorUtils;
 import com.fooddelivery.app.utils.Constants;
 import com.fooddelivery.app.utils.LocationPickerHelper;
 import com.fooddelivery.app.utils.OsmMapHelper;
+import com.fooddelivery.app.utils.PasswordDialogHelper;
 import com.google.android.material.textfield.TextInputLayout;
 
 import retrofit2.Call;
@@ -82,6 +83,7 @@ public class ProfileFragment extends Fragment {
         tvAddressText = view.findViewById(R.id.tvProfileAddressText);
         tvCoordsText = view.findViewById(R.id.tvProfileCoordsText);
         Button btnEditProfile = view.findViewById(R.id.btnEditProfile);
+        Button btnChangePassword = view.findViewById(R.id.btnChangePassword);
         Button btnLogout = view.findViewById(R.id.btnLogout);
 
         if (Constants.ROLE_DRIVER.equals(tokenManager.getRole())) {
@@ -93,6 +95,7 @@ public class ProfileFragment extends Fragment {
         bindDisplayTexts();
 
         btnEditProfile.setOnClickListener(v -> showEditProfileDialog());
+        btnChangePassword.setOnClickListener(v -> PasswordDialogHelper.showChangePasswordDialog(requireContext()));
 
         btnLogout.setOnClickListener(v -> {
             LocationTrackingService.stopTracking(requireContext());

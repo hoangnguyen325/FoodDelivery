@@ -334,6 +334,10 @@ public class RealtimeNotificationService {
         );
     }
 
+    public void notifySecurityEvent(User user, String title, String message) {
+        saveNotification(user, title, message, "SECURITY", null, null);
+    }
+
     public List<NotificationResponse> getUserNotifications(Long userId) {
         return notificationRepository.findTop50ByUserIdOrderByCreatedAtDesc(userId)
                 .stream()

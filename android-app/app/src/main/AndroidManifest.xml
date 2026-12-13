@@ -27,6 +27,7 @@
 
         <activity android:name=".ui.auth.LoginActivity" android:exported="false" />
         <activity android:name=".ui.auth.RegisterActivity" android:exported="false" />
+        <activity android:name=".ui.auth.ForgotPasswordActivity" android:exported="false" />
 
         <activity android:name=".ui.customer.CustomerMainActivity" android:exported="false" />
         <activity android:name=".ui.customer.RestaurantDetailActivity" android:exported="false" />

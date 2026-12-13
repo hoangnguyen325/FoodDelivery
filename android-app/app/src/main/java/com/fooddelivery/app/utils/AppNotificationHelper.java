@@ -98,6 +98,32 @@ public final class AppNotificationHelper {
         NotificationManagerCompat.from(appCtx).notify(NOTIF_ID_SEQ.incrementAndGet(), builder.build());
     }
 
+    @SuppressLint("MissingPermission")
+    public static boolean showSimulatedSmsOtpNotification(
+            @NonNull Context context,
+            String maskedPhone,
+            String otp) {
+        if (otp == null || otp.isEmpty() || !hasNotificationPermission(context)) {
+            return false;
+        }
+        Context appCtx = context.getApplicationContext();
+        ensureChannel(appCtx);
+
+        String title = "Tin nhắn SMS • FoodDelivery (" + (maskedPhone != null ? maskedPhone : "SĐT") + ")";
+        String body = "Mã OTP đặt lại mật khẩu của bạn là: " + otp + " (hiệu lực 5 phút). Không chia sẻ mã này.";
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(appCtx, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notifications)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true);
+
+        NotificationManagerCompat.from(appCtx).notify(NOTIF_ID_SEQ.incrementAndGet(), builder.build());
+        return true;
+    }
+
     private static String resolveFallbackTitle(String type) {
         if ("NEW_ORDER".equals(type)) return "Đơn hàng mới";
         if ("ORDER_AVAILABLE".equals(type)) return "Có đơn mới sẵn sàng nhận";

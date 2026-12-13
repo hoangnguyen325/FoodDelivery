@@ -24,3 +24,10 @@ android-app/.idea/
 *.log
 .DS_Store
 Thumbs.db
+
+# Python Scraper
+scraper/.venv/
+scraper/data/
+scraper/images/
+scraper/logs/
+**/__pycache__/

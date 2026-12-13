@@ -35,6 +35,7 @@ import com.fooddelivery.app.utils.DemoImageUtils;
 import com.fooddelivery.app.utils.ImageLoaderHelper;
 import com.fooddelivery.app.utils.LocationPickerHelper;
 import com.fooddelivery.app.utils.OsmMapHelper;
+import com.fooddelivery.app.utils.PasswordDialogHelper;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.io.ByteArrayOutputStream;
@@ -108,6 +109,7 @@ public class RestaurantSettingsFragment extends Fragment {
         tvOwnerEmail = view.findViewById(R.id.tvRestOwnerEmail);
         tvOwnerPhoneText = view.findViewById(R.id.tvRestOwnerPhoneText);
         Button btnEditOwner = view.findViewById(R.id.btnEditOwnerProfile);
+        Button btnRestChangePassword = view.findViewById(R.id.btnRestChangePassword);
 
         imgCover = view.findViewById(R.id.imgRestSettingsCover);
         imgBannerPreview = view.findViewById(R.id.imgRestBannerPreview);
@@ -124,6 +126,7 @@ public class RestaurantSettingsFragment extends Fragment {
         bindOwnerDisplayTexts();
 
         btnEditOwner.setOnClickListener(v -> showEditOwnerDialog());
+        btnRestChangePassword.setOnClickListener(v -> PasswordDialogHelper.showChangePasswordDialog(requireContext()));
         btnEditRestaurant.setOnClickListener(v -> showEditRestaurantDialog());
         btnPickBannerImage.setOnClickListener(v -> pickBannerImageLauncher.launch("image/*"));
         btnSaveBanner.setOnClickListener(v -> {
